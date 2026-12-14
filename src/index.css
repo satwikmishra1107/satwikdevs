@@ -87,3 +87,24 @@ html.lenis body {
 html.lenis {
   scroll-behavior: auto !important;
 }
+
+/* Static hero portrait for browsers without WebGL. Mirrors the plane layout in
+   Portrait.tsx: centred near the top on narrow screens, left half on landscape */
+.portrait-fallback {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  width: min(55%, 25svh);
+  transform: translateX(-50%);
+  mask-image: linear-gradient(to top, transparent, #000 20%);
+}
+
+@media (min-aspect-ratio: 11/10) {
+  .portrait-fallback {
+    top: 54%;
+    left: 31.5%;
+    width: auto;
+    height: 66%;
+    transform: translate(-50%, -50%);
+  }
+}

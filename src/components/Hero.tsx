@@ -4,20 +4,32 @@ import { Canvas } from '@react-three/fiber';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import Portrait from './Portrait';
+import PortraitImage from '../assets/portrait.webp';
 import { PROFILE, RESUME_URL } from '../data';
 import { scrollToId } from '../lib/scroll';
 import { PERF_FLAGS } from '../lib/perf';
 
 // Text lands just as the portrait finishes assembling
 const TEXT_DELAY_MS = 2600;
-// If WebGL or the texture fails, never leave the hero empty
+// If the texture fails, never leave the hero empty
 const FALLBACK_MS = 4500;
 
+// Hardware acceleration off or GPU blocklisted: show the photo as a plain image
+const HAS_WEBGL = (() => {
+  try {
+    const canvas = document.createElement('canvas');
+    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+  } catch {
+    return false;
+  }
+})();
+
 export default function Hero() {
-  const [showText, setShowText] = useState(false);
+  const [showText, setShowText] = useState(!HAS_WEBGL);
   const [settled, setSettled] = useState(false);
 
   useEffect(() => {
+    if (!HAS_WEBGL) return;
     const id = setTimeout(() => setShowText(true), FALLBACK_MS);
     return () => clearTimeout(id);
   }, []);
@@ -41,23 +53,27 @@ export default function Hero() {
       <div className="absolute inset-0 z-0 pointer-events-none bg-[radial-gradient(ellipse_55%_60%_at_50%_35%,rgba(249,115,22,0.10),transparent_70%)] lg:bg-[radial-gradient(ellipse_38%_60%_at_31%_45%,rgba(249,115,22,0.2),transparent_70%)]" />
 
       <div className="absolute inset-0 z-0 pointer-events-none">
-        <Canvas
-          camera={{ position: [0, 0, 4.5], fov: 50 }}
-          dpr={PERF_FLAGS.dpr ?? [1, 1.5]}
-          frameloop={settled ? 'demand' : 'always'}
-        >
-          <Suspense fallback={null}>
-            <Portrait
-              onRevealStart={handleRevealStart}
-              onRevealEnd={() => setSettled(true)}
-            />
-          </Suspense>
-          {PERF_FLAGS.bloom && (
-            <EffectComposer multisampling={0}>
-              <Bloom mipmapBlur luminanceThreshold={0.9} luminanceSmoothing={0.2} intensity={0.9} radius={0.7} />
-            </EffectComposer>
-          )}
-        </Canvas>
+        {!HAS_WEBGL ? (
+          <img src={PortraitImage} alt={PROFILE.name} className="portrait-fallback" />
+        ) : (
+          <Canvas
+            camera={{ position: [0, 0, 4.5], fov: 50 }}
+            dpr={PERF_FLAGS.dpr ?? [1, 1.5]}
+            frameloop={settled ? 'demand' : 'always'}
+          >
+            <Suspense fallback={null}>
+              <Portrait
+                onRevealStart={handleRevealStart}
+                onRevealEnd={() => setSettled(true)}
+              />
+            </Suspense>
+            {PERF_FLAGS.bloom && (
+              <EffectComposer multisampling={0}>
+                <Bloom mipmapBlur luminanceThreshold={0.9} luminanceSmoothing={0.2} intensity={0.9} radius={0.7} />
+              </EffectComposer>
+            )}
+          </Canvas>
+        )}
       </div>
 
       {/* Keeps text legible where it overlaps the portrait on narrow screens */}
